@@ -1,0 +1,42 @@
+name: faustairs11
+
+services:
+  db:
+    image: mariadb:11.8.6
+    environment:
+      MARIADB_ROOT_PASSWORD: "${ILIAS11_DB_ROOT_PASSWORD:?Set ILIAS11_DB_ROOT_PASSWORD}"
+      MARIADB_DATABASE: ilias
+      MARIADB_USER: ilias
+      MARIADB_PASSWORD: "${ILIAS11_DB_PASSWORD:?Set ILIAS11_DB_PASSWORD}"
+    command:
+      - --character-set-server=utf8mb3
+      - --collation-server=utf8mb3_general_ci
+      - --max-allowed-packet=64M
+    volumes:
+      - database:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  studon:
+    build:
+      context: .
+    image: faustairs-studon11:local
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8082:80"
+    volumes:
+      - ../..:/var/www/ilias
+      - ./runtime/files:/var/www/files
+      - ./runtime/logs:/var/www/logs
+      - ./runtime/config:/var/www/config
+      - npm_cache:/var/www/.npm
+
+volumes:
+  database:
+  npm_cache:
